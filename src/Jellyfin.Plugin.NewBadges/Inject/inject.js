@@ -1275,11 +1275,29 @@
             return;
           }
 
-          var div = document.createElement('div');
-          div.className = 'backdropImage displayingBackdropImage';
+          // Jellyfin 12.4 keeps two permanent slots in the container
+          // (#backdropImage0 / #backdropImage1) and clears a backdrop by
+          // resetting those slots instead of emptying the container. A div
+          // appended next to them is never removed: one piles up per details
+          // page, and one still marked displayingBackdropImage sits above
+          // Jellyfin's next backdrop (same z-index, later in the DOM). So
+          // paint into a slot when the slots exist - Jellyfin then clears
+          // and replaces it like its own - and only append on older
+          // versions, whose clear does empty the container.
+          var div = freshContainer.querySelector('#backdropImage0.backdropImage');
+          if (div) {
+            var other = freshContainer.querySelector('#backdropImage1.backdropImage');
+            if (other) {
+              other.classList.remove('displayingBackdropImage', 'backdropImageFadeIn');
+            }
+            div.classList.add('displayingBackdropImage');
+          } else {
+            div = document.createElement('div');
+            div.className = 'backdropImage displayingBackdropImage';
+            freshContainer.appendChild(div);
+          }
           div.style.backgroundImage = "url('" + imgUrl + "')";
           div.setAttribute('data-url', imgUrl);
-          freshContainer.appendChild(div);
           var bg = document.querySelector('.backgroundContainer');
           if (bg) {
             bg.classList.add('withBackdrop');
